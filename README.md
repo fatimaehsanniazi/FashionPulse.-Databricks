@@ -9,6 +9,8 @@ The project integrates customer, product, and clickstream datasets to build a st
 
 The goal is to transform raw e-commerce data into meaningful insights that can help understand customer activity, product interests, purchasing patterns, and potential customer disengagement.
 
+**The data is synthetic, and clickstream events cannot be linked to customers.** Engagement is therefore reported for the whole platform, customers are segmented by profile, and activity drops are shown instead of churn predictions.
+
 ## 2. Project Objectives
 
 - Integrate customer, product, and clickstream datasets.
@@ -23,6 +25,8 @@ The goal is to transform raw e-commerce data into meaningful insights that can h
 The project uses the Fashion E-Commerce Customer Churn dataset.
 
 **Source:** [Zenodo – Fashion E-Commerce Customer Churn Dataset](https://zenodo.org/records/21805972)
+
+**Licence:** CC BY 4.0. **Author:** Rhisa Adika Putri, Binus University.
 
 The dataset contains three files:
 
@@ -88,12 +92,11 @@ The expected Volume path is:
 /Volumes/workspace/fashionpulse/raw_data/
 ```
 
-### Step 4: Import the Notebook
+### Step 4: Import the Notebooks
 
 1. Open your Databricks workspace.
-2. Navigate to Workspace.
-3. Import `01_data_ingestion.ipynb` from the downloaded repository.
-4. Attach the notebook to an available compute resource, if required.
+2. Select **Create → Git folder** and paste the repository URL. Alternatively, import the files from the `notebooks` folder by hand.
+3. Attach the notebooks to serverless compute, if required.
 
 ### Step 5: Configure Dataset Paths
 
@@ -111,32 +114,57 @@ If you use a different catalog or schema, update the paths accordingly.
 
 ### Step 6: Install Required Libraries
 
-The product dataset is an Excel file. Install the required library in your notebook:
+The product dataset is an Excel file. The first cell of `01_data_ingestion.ipynb` installs the library it needs:
 
 ```python
 %pip install openpyxl
 ```
 
-### Step 7: Run the Notebook
+### Step 7: Run the Pipeline
 
-Run the cells in `01_data_ingestion.ipynb` sequentially.
+Run the notebooks in this order:
 
-The notebook performs:
+| Order | Notebook | Creates |
+|---:|---|---|
+| 1 | `01_data_ingestion` | Bronze tables |
+| 2 | `02_data_cleaning` | Silver tables |
+| 3 | `03_customer_analytics` | `gold_customer_engagement` |
+| 4 | `04_product_analytics` | `gold_product_performance`, `gold_search_demand` |
+| 5 | `05_customer_segmentation` | `gold_customer_segments` |
+| 6 | `06_disengagement_risk` | `gold_disengagement_risk` |
+| 7 | `07_pipeline_validation` | `pipeline_validation_results` |
 
-- Dataset loading.
-- Schema and record inspection.
-- Initial data quality assessment.
-- Identifier and relationship investigation.
-- Preparation for Bronze Delta table creation.
+Notebook 07 should end with `27 of 27 checks passed`.
 
-### Step 8: Continue the Pipeline
+**To automate the run**, create a job under **Jobs & Pipelines** with one notebook task per row, each depending on the one before it. With the Databricks CLI, you can deploy the job and the dashboard defined in `databricks.yml` instead:
 
-After completing the ingestion notebook, proceed with the remaining project stages:
+```bash
+databricks bundle deploy
+databricks bundle run fashionpulse_pipeline
+```
 
-1. Bronze layer
-2. Silver layer
-3. Gold layer
-4. Dashboard development
+### Step 8: Import the Dashboard
+
+Skip this step if you used `databricks bundle deploy`, which also creates the dashboard.
+
+1. Open **Dashboards**.
+2. Open the menu next to **Create dashboard** and select **Import dashboard from file**.
+3. Choose `dashboard/fashionpulse.lvdash.json`.
+4. Select a SQL warehouse and publish the dashboard.
+
+### Step 9: Run the Tests (Optional)
+
+In a Databricks Git folder, create a notebook in the repository root and run:
+
+```python
+%pip install pytest
+```
+
+```python
+import sys, pytest
+sys.dont_write_bytecode = True
+pytest.main(["tests", "-q", "-p", "no:cacheprovider"])
+```
 
 Refer to the project documentation for dataset descriptions, column definitions, and investigation findings.
 
@@ -152,12 +180,15 @@ The project follows the Medallion Architecture.
 | Silver | Clean, validate, standardize, and transform the data. |
 | Gold | Create business-level analytical tables for reporting and insights. |
 
-### Planned Gold Tables
+See [architecture.md](docs/architecture.md) for the diagram and design decisions.
 
-- `gold_customer_engagement` – Customer activity and engagement analysis.
-- `gold_product_performance` – Product popularity and performance insights.
-- `gold_customer_segments` – Customer segmentation based on available behavioural and demographic attributes.
-- `gold_disengagement_risk` – Indicators of potentially disengaged customers.
+### Gold Tables
+
+- `gold_customer_engagement` – Daily platform activity by event type.
+- `gold_product_performance` – Cart activity for every product.
+- `gold_search_demand` – Monthly searches by keyword.
+- `gold_customer_segments` – Customers segmented by tenure, with age, region and device.
+- `gold_disengagement_risk` – Monthly activity drops by platform and event type.
 
 ## 7. Initial Dataset Investigation
 
@@ -187,12 +218,27 @@ Initial profiling was performed to understand the structure and quality of the d
 FashionPulse/
 │
 ├── notebooks/
-│   └── 01_data_ingestion.ipynb
+│   ├── 01_data_ingestion.ipynb
+│   ├── 02_data_cleaning.ipynb
+│   ├── 03_customer_analytics.ipynb
+│   ├── 04_product_analytics.ipynb
+│   ├── 05_customer_segmentation.ipynb
+│   ├── 06_disengagement_risk.ipynb
+│   └── 07_pipeline_validation.ipynb
+│
+├── sql/                  Example queries for each Gold area
+├── dashboard/            Importable Databricks dashboard
+├── tests/                Data rules checked with pytest
 │
 ├── docs/
+│   ├── architecture.md
 │   ├── data_dictionary.md
-│   └── dataset_documentation.md
+│   ├── data_quality_report.md
+│   ├── dataset_documentation.md
+│   └── project_proposal.md
 │
+├── databricks.yml        Job definition
+├── .gitignore
 └── README.md
 ```
 
@@ -214,18 +260,22 @@ The project is being developed collaboratively by three team members.
 - [x] Initial data ingestion and profiling.
 - [x] Data quality and identifier investigation.
 - [x] Product relationship validation.
-- [ ] Bronze Delta table creation and verification.
-- [ ] Silver layer development.
-- [ ] Gold analytical tables.
-- [ ] Dashboard development.
+- [x] Bronze Delta table creation and verification.
+- [x] Silver layer development.
+- [x] Gold notebooks and validation.
+- [x] Automated job: all seven notebooks ran successfully in Databricks.
+- [x] Dashboard deployed in Databricks.
 - [ ] Final testing and presentation.
 
 ## 11. Documentation
 
 Additional project documentation:
 
+- [Architecture](docs/architecture.md)
+- [Data Quality Report](docs/data_quality_report.md)
 - [Data Dictionary](docs/data_dictionary.md)
 - [Dataset Documentation](docs/dataset_documentation.md)
+- [Project Proposal](docs/project_proposal.md)
 
 ---
 

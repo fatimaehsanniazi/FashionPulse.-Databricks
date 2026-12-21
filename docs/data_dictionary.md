@@ -116,8 +116,86 @@ No exact duplicate records, repeated IDs, or null IDs were detected in any of th
 2. **Session behaviour:** All `session_id` values are distinct, with one event per session in the supplied dataset. The current data does not demonstrate multi-event sessions.
 3. **Customer relationship:** No `customer_id` or `user_id` field was found in the inspected clickstream columns or metadata. A direct relationship between clickstream records and customer records has not been established.
 4. **Product relationship:** The `product_id` field in ADD_TO_CART metadata matches the product dataset's `id` column. All 6,598 ADD_TO_CART records matched existing product IDs, with zero unmatched records.
-5. **Event metadata:** Metadata is stored as a string and contains event-specific key-value information. Its structure may need to be parsed during Silver-layer processing.
-6. Missing values will be investigated and handled during the Silver-layer transformation stage rather than being removed during Bronze ingestion.
+5. **Event metadata:** Metadata is stored as a string and contains event-specific key-value information. It is parsed into separate columns in the Silver layer.
+6. Missing values are kept in Bronze and handled in the Silver layer.
+
+## 6. Silver Tables
+
+Silver uses snake_case column names. Text is trimmed, and empty text becomes null. Rows that break a rule go to `silver_rejected_clickstream`, `silver_rejected_customers` or `silver_rejected_products`.
+
+| Table | Key | Changes from Bronze |
+|---|---|---|
+| `silver_clickstream` | `event_id` | `_c0` renamed to `source_row_id`; `event_metadata` parsed into `product_id`, `quantity`, `item_price`, `payment_status` and `search_keywords`; `event_date` added |
+| `silver_customers` | `customer_id` | Names, email, username and device ID removed; gender in upper case |
+| `silver_products` | `product_id` | `id` renamed to `product_id`; `productDisplayName` to `product_name`; `year` to `product_year` (integer); missing colour, season, usage and name set to "Unknown" |
+
+## 7. Gold Tables
+
+### 7.1 `gold_customer_engagement`
+
+One row per day, platform and event type. It covers the whole platform, not individual customers.
+
+| Column | Type | Description |
+|---|---|---|
+| `event_date` | Date | Day of the events (UTC). |
+| `event_month` | Date | First day of the month. |
+| `traffic_source` | String | MOBILE or WEB. |
+| `event_name` | String | Event type. |
+| `activity_group` | String | Booking, Cart or Browsing. |
+| `events` | Long | Number of events. |
+| `failed_bookings` | Long | Bookings with a failed payment. |
+
+### 7.2 `gold_product_performance`
+
+One row per product, including products never added to a cart. It also contains the descriptive columns from `silver_products`.
+
+| Column | Type | Description |
+|---|---|---|
+| `product_id` | Long | Product identifier. |
+| `cart_adds` | Long | Number of ADD_TO_CART events. |
+| `units_added` | Long | Total quantity added to carts. |
+| `avg_item_price` | Long | Average recorded `item_price`. Null if never added to a cart. |
+| `first_cart_date`, `last_cart_date` | Date | First and last cart add. |
+| `was_added_to_cart` | Boolean | Whether the product was ever added to a cart. |
+| `rank_in_category` | Integer | Rank by cart adds within the master category. |
+
+### 7.3 `gold_search_demand`
+
+| Column | Type | Description |
+|---|---|---|
+| `event_month` | Date | First day of the month. |
+| `search_keyword` | String | Keyword in lower case. |
+| `searches` | Long | Number of searches. |
+
+### 7.4 `gold_customer_segments`
+
+One row per customer, based on profile data only.
+
+| Column | Type | Description |
+|---|---|---|
+| `customer_id` | Long | Customer identifier. |
+| `gender`, `device_type`, `region` | String | Profile attributes. |
+| `first_join_date` | Date | Registration date. |
+| `tenure_months` | Integer | Full months from joining to `reference_date`. |
+| `age` | Integer | Age on `reference_date`. |
+| `age_band` | String | Under 18, 18-24, 25-34, 35-44 or 45+. |
+| `joined_under_13` | Boolean | Flags a doubtful birthdate. |
+| `customer_segment` | String | New, Growing, Established or Long-standing. |
+| `reference_date` | Date | Last event date in the clickstream. |
+
+### 7.5 `gold_disengagement_risk`
+
+One row per complete month, platform and event type. It flags activity drops and does not predict churn.
+
+| Column | Type | Description |
+|---|---|---|
+| `event_month` | Date | First day of the month. |
+| `traffic_source`, `event_name` | String | Platform and event type. |
+| `events` | Long | Events in the month. |
+| `events_per_day` | Double | Events divided by the days in the month. |
+| `baseline_per_day` | Double | Average of the previous three months. |
+| `change_pct` | Double | Change against the baseline. Null if there is not enough data. |
+| `risk_level` | String | High (down 20% or more), Medium (down 10% to 20%), Low, or Not enough data. |
 
 ---
 

@@ -1,0 +1,1796 @@
+{
+  "datasets": [
+    {
+      "name": "engagement",
+      "displayName": "Engagement",
+      "queryLines": [
+        "SELECT event_date, event_month, traffic_source, event_name, activity_group, events, failed_bookings,\n",
+        "  CASE WHEN event_name = 'BOOKING' THEN events ELSE 0 END AS bookings\n",
+        "FROM workspace.fashionpulse.gold_customer_engagement\n"
+      ]
+    },
+    {
+      "name": "products",
+      "displayName": "Products",
+      "queryLines": [
+        "SELECT product_id, product_name, master_category, sub_category, article_type, season, cart_adds, units_added,\n",
+        "  CASE WHEN was_added_to_cart THEN 1 ELSE 0 END AS in_cart\n",
+        "FROM workspace.fashionpulse.gold_product_performance\n"
+      ]
+    },
+    {
+      "name": "top_products",
+      "displayName": "Top 50 products",
+      "queryLines": [
+        "SELECT product_id, product_name, master_category, article_type, cart_adds, units_added\n",
+        "FROM workspace.fashionpulse.gold_product_performance\n",
+        "ORDER BY cart_adds DESC, units_added DESC, product_id\n",
+        "LIMIT 50\n"
+      ]
+    },
+    {
+      "name": "search",
+      "displayName": "Search demand",
+      "queryLines": [
+        "SELECT event_month, search_keyword, searches\n",
+        "FROM workspace.fashionpulse.gold_search_demand\n"
+      ]
+    },
+    {
+      "name": "segments",
+      "displayName": "Customer segments",
+      "queryLines": [
+        "SELECT customer_segment, age_band, region, device_type, gender, first_join_date, COUNT(*) AS customers\n",
+        "FROM workspace.fashionpulse.gold_customer_segments\n",
+        "GROUP BY ALL\n"
+      ]
+    },
+    {
+      "name": "risk",
+      "displayName": "Disengagement signals",
+      "queryLines": [
+        "SELECT event_month, traffic_source, event_name, events, events_per_day, baseline_per_day, change_pct, risk_level,\n",
+        "  CASE WHEN risk_level = 'High' THEN 1 ELSE 0 END AS high_signal\n",
+        "FROM workspace.fashionpulse.gold_disengagement_risk\n"
+      ]
+    },
+    {
+      "name": "risk_latest",
+      "displayName": "Latest month signals",
+      "queryLines": [
+        "SELECT event_month, traffic_source, event_name, events, change_pct, risk_level\n",
+        "FROM workspace.fashionpulse.gold_disengagement_risk\n",
+        "WHERE event_month = (SELECT MAX(event_month) FROM workspace.fashionpulse.gold_disengagement_risk)\n",
+        "ORDER BY change_pct ASC NULLS LAST\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page1",
+      "displayName": "Business Overview",
+      "layout": [
+        {
+          "widget": {
+            "name": "w0001",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## FashionPulse: Business Overview\nSynthetic data. Clickstream events cannot be linked to customers, so activity is shown for the whole platform."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0002",
+            "queries": [
+              {
+                "name": "q_engagement_event_date",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "event_date",
+                      "expression": "`event_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "event_date",
+                    "displayName": "Date",
+                    "queryName": "q_engagement_event_date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Date"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0003",
+            "queries": [
+              {
+                "name": "q_engagement_traffic_source",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "traffic_source",
+                      "expression": "`traffic_source`"
+                    },
+                    {
+                      "name": "traffic_source_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "traffic_source",
+                    "displayName": "Platform",
+                    "queryName": "q_engagement_traffic_source"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Platform"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0004",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Registered customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Registered customers"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0005",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0006",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "ROUND(100 * SUM(`failed_bookings`) / SUM(`bookings`), 2)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Payment failure rate (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Payment failure rate (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0007",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "monthly(event_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `event_date`)"
+                    },
+                    {
+                      "name": "sum(events)",
+                      "expression": "SUM(`events`)"
+                    },
+                    {
+                      "name": "activity_group",
+                      "expression": "`activity_group`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(event_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "sum(events)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                },
+                "color": {
+                  "fieldName": "activity_group",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Activity group"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events per month",
+                "showDescription": true,
+                "description": "First and last months are partial."
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0008",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "sum(events)",
+                      "expression": "SUM(`events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(events)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                },
+                "y": {
+                  "fieldName": "event_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Event type"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events by type"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0009",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "engagement",
+                  "fields": [
+                    {
+                      "name": "traffic_source",
+                      "expression": "`traffic_source`"
+                    },
+                    {
+                      "name": "sum(events)",
+                      "expression": "SUM(`events`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "traffic_source",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Platform"
+                },
+                "y": {
+                  "fieldName": "sum(events)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events by platform"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 9,
+            "width": 3,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "page2",
+      "displayName": "Customer Engagement",
+      "layout": [
+        {
+          "widget": {
+            "name": "w0010",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Customer Engagement\nSegments use profile data only: time since joining, age, region and device."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0011",
+            "queries": [
+              {
+                "name": "q_segments_customer_segment",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "customer_segment",
+                      "expression": "`customer_segment`"
+                    },
+                    {
+                      "name": "customer_segment_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "customer_segment",
+                    "displayName": "Segment",
+                    "queryName": "q_segments_customer_segment"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segment"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0012",
+            "queries": [
+              {
+                "name": "q_segments_region",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "region_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region",
+                    "queryName": "q_segments_region"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Region"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0013",
+            "queries": [
+              {
+                "name": "q_segments_device_type",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "device_type",
+                      "expression": "`device_type`"
+                    },
+                    {
+                      "name": "device_type_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "device_type",
+                    "displayName": "Device",
+                    "queryName": "q_segments_device_type"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Device"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0014",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "customer_segment",
+                      "expression": "`customer_segment`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "customer_segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers by segment"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0015",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "age_band",
+                      "expression": "`age_band`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    },
+                    {
+                      "name": "customer_segment",
+                      "expression": "`customer_segment`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "age_band",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Age band"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "color": {
+                  "fieldName": "customer_segment",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Customer segment"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers by age band"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0016",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "monthly(first_join_date)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `first_join_date`)"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(first_join_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month joined"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "New customers per month"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0017",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "segments",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "y": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Region"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers by region"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "page3",
+      "displayName": "Product Insights",
+      "layout": [
+        {
+          "widget": {
+            "name": "w0018",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Product Insights\nPopularity means cart adds. Views and bookings carry no product ID."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0019",
+            "queries": [
+              {
+                "name": "q_products_master_category",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "master_category",
+                      "expression": "`master_category`"
+                    },
+                    {
+                      "name": "master_category_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_top_products_master_category",
+                "query": {
+                  "datasetName": "top_products",
+                  "fields": [
+                    {
+                      "name": "master_category",
+                      "expression": "`master_category`"
+                    },
+                    {
+                      "name": "master_category_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "master_category",
+                    "displayName": "Category",
+                    "queryName": "q_products_master_category"
+                  },
+                  {
+                    "fieldName": "master_category",
+                    "displayName": "Category",
+                    "queryName": "q_top_products_master_category"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0020",
+            "queries": [
+              {
+                "name": "q_search_event_month",
+                "query": {
+                  "datasetName": "search",
+                  "fields": [
+                    {
+                      "name": "event_month",
+                      "expression": "`event_month`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "event_month",
+                    "displayName": "Search month",
+                    "queryName": "q_search_event_month"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Search month"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 3,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0021",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`cart_adds`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Cart adds"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cart adds"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0022",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "ROUND(100 * SUM(`in_cart`) / COUNT(`product_id`), 1)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "Products ever added to a cart (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Products ever added to a cart (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0023",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "master_category",
+                      "expression": "`master_category`"
+                    },
+                    {
+                      "name": "sum(cart_adds)",
+                      "expression": "SUM(`cart_adds`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(cart_adds)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Cart adds"
+                },
+                "y": {
+                  "fieldName": "master_category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cart adds by category"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0024",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "products",
+                  "fields": [
+                    {
+                      "name": "master_category",
+                      "expression": "`master_category`"
+                    },
+                    {
+                      "name": "cart_rate",
+                      "expression": "100 * SUM(`cart_adds`) / COUNT(`product_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "cart_rate",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Cart adds per 100 products"
+                },
+                "y": {
+                  "fieldName": "master_category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cart adds per 100 products",
+                "showDescription": true,
+                "description": "Corrects for category size. Ignore very small categories."
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0025",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "search",
+                  "fields": [
+                    {
+                      "name": "search_keyword",
+                      "expression": "`search_keyword`"
+                    },
+                    {
+                      "name": "sum(searches)",
+                      "expression": "SUM(`searches`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(searches)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Searches"
+                },
+                "y": {
+                  "fieldName": "search_keyword",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  },
+                  "displayName": "Keyword"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Most searched keywords"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "w0026",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_products",
+                  "fields": [
+                    {
+                      "name": "product_name",
+                      "expression": "`product_name`"
+                    },
+                    {
+                      "name": "master_category",
+                      "expression": "`master_category`"
+                    },
+                    {
+                      "name": "article_type",
+                      "expression": "`article_type`"
+                    },
+                    {
+                      "name": "cart_adds",
+                      "expression": "`cart_adds`"
+                    },
+                    {
+                      "name": "units_added",
+                      "expression": "`units_added`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "product_name",
+                    "displayName": "Product"
+                  },
+                  {
+                    "fieldName": "master_category",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "article_type",
+                    "displayName": "Type"
+                  },
+                  {
+                    "fieldName": "cart_adds",
+                    "displayName": "Cart adds"
+                  },
+                  {
+                    "fieldName": "units_added",
+                    "displayName": "Units"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 50 products"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "page4",
+      "displayName": "Disengagement Risk",
+      "layout": [
+        {
+          "widget": {
+            "name": "w0027",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Disengagement Risk\nFlags falls in activity against the previous three months. This is not a churn prediction and does not score individual customers."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0028",
+            "queries": [
+              {
+                "name": "q_risk_event_month",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "event_month",
+                      "expression": "`event_month`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "event_month",
+                    "displayName": "Month",
+                    "queryName": "q_risk_event_month"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Month"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0029",
+            "queries": [
+              {
+                "name": "q_risk_traffic_source",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "traffic_source",
+                      "expression": "`traffic_source`"
+                    },
+                    {
+                      "name": "traffic_source_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_risk_latest_traffic_source",
+                "query": {
+                  "datasetName": "risk_latest",
+                  "fields": [
+                    {
+                      "name": "traffic_source",
+                      "expression": "`traffic_source`"
+                    },
+                    {
+                      "name": "traffic_source_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "traffic_source",
+                    "displayName": "Platform",
+                    "queryName": "q_risk_traffic_source"
+                  },
+                  {
+                    "fieldName": "traffic_source",
+                    "displayName": "Platform",
+                    "queryName": "q_risk_latest_traffic_source"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Platform"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0030",
+            "queries": [
+              {
+                "name": "q_risk_event_name",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "event_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "q_risk_latest_event_name",
+                "query": {
+                  "datasetName": "risk_latest",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "event_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "event_name",
+                    "displayName": "Event type",
+                    "queryName": "q_risk_event_name"
+                  },
+                  {
+                    "fieldName": "event_name",
+                    "displayName": "Event type",
+                    "queryName": "q_risk_latest_event_name"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Event type"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w0031",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "value",
+                      "expression": "SUM(`high_signal`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "value",
+                  "displayName": "High signals in the selected period"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "High signals in the selected period"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "w0032",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "monthly(event_month)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `event_month`)"
+                    },
+                    {
+                      "name": "sum(events_per_day)",
+                      "expression": "SUM(`events_per_day`)"
+                    },
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(event_month)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Month"
+                },
+                "y": {
+                  "fieldName": "sum(events_per_day)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Events per day"
+                },
+                "color": {
+                  "fieldName": "event_name",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Event name"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Events per day by month"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0033",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk",
+                  "fields": [
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    },
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "event_name",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Event type"
+                },
+                "y": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Months x platforms"
+                },
+                "color": {
+                  "fieldName": "risk_level",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Risk level"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Signals by event type"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w0034",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "risk_latest",
+                  "fields": [
+                    {
+                      "name": "event_month",
+                      "expression": "`event_month`"
+                    },
+                    {
+                      "name": "traffic_source",
+                      "expression": "`traffic_source`"
+                    },
+                    {
+                      "name": "event_name",
+                      "expression": "`event_name`"
+                    },
+                    {
+                      "name": "events",
+                      "expression": "`events`"
+                    },
+                    {
+                      "name": "change_pct",
+                      "expression": "`change_pct`"
+                    },
+                    {
+                      "name": "risk_level",
+                      "expression": "`risk_level`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "event_month",
+                    "displayName": "Month"
+                  },
+                  {
+                    "fieldName": "traffic_source",
+                    "displayName": "Platform"
+                  },
+                  {
+                    "fieldName": "event_name",
+                    "displayName": "Event type"
+                  },
+                  {
+                    "fieldName": "events",
+                    "displayName": "Events"
+                  },
+                  {
+                    "fieldName": "change_pct",
+                    "displayName": "Change (%)"
+                  },
+                  {
+                    "fieldName": "risk_level",
+                    "displayName": "Risk level"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Latest complete month"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 14,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

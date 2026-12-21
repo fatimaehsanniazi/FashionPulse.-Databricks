@@ -15,6 +15,12 @@ This project uses three datasets:
 
 **Source:** [Zenodo – Fashion E-Commerce Customer Churn Dataset](https://zenodo.org/records/21805972)
 
+**Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0)  
+**Author:** Rhisa Adika Putri, Binus University  
+**DOI:** 10.5281/zenodo.21805972 (version 1, used in this project)
+
+The data is **synthetic**. The publisher states in [version 2](https://zenodo.org/records/21817919) that it contains no real customer, transaction or e-commerce activity. Version 2 also lists a `transactions.csv` file, but its files are restricted and are not used here.
+
 The downloaded dataset contains three files:
 
 | File | Format | File Size |
@@ -262,7 +268,7 @@ FashionPulse follows the Medallion Architecture.
 | Silver | Clean, validate, standardize, parse event metadata, and investigate data relationships. |
 | Gold | Create analytical tables for customer engagement, product performance, segmentation, and disengagement analysis. |
 
-### Planned Bronze Tables
+### Bronze Tables
 
 - `bronze_clickstream`
 - `bronze_customers`
@@ -281,13 +287,13 @@ The Bronze layer preserves the original records without applying data-cleaning t
 
 ## 9. Current Project Status
 
-The initial data ingestion and profiling stage has been completed. All three source files have been loaded into Spark DataFrames, and initial schema, data-quality, identifier, and relationship investigations have been performed.
+The Bronze, Silver and Gold notebooks have been written and validated. The ingestion stage came first. All three source files have been loaded into Spark DataFrames, and initial schema, data-quality, identifier, and relationship investigations have been performed.
 
 The investigation identified unique clickstream record and event identifiers, one event per session in the supplied dataset, and a confirmed product relationship through ADD_TO_CART metadata.
 
 The direct relationship between clickstream records and customers has not been established.
 
-The next step is to persist the datasets as Bronze Delta tables and proceed with Silver-layer transformations and further relationship investigation.
+Because of this, the Gold layer reports engagement for the platform as a whole and segments customers by profile. See [architecture.md](architecture.md) for the design decisions and [data_quality_report.md](data_quality_report.md) for the validation results.
 
 ---
 
